@@ -10,6 +10,7 @@ import { runwayView, mountRunway, unzoom } from './views/runway.js';
 import { shopView, mountShop } from './views/shop.js';
 import { productView, mountProduct } from './views/product.js';
 import { helpView } from './views/help.js';
+import { runLoader } from './components/loader.js';
 
 const main = $('#main');
 const metaDesc = $('meta[name="description"]');
@@ -38,6 +39,7 @@ function render() {
   let mount = () => reveal(main);
   document.body.className = document.body.className.replace(/\broute-\S+/g, '').trim();
   document.body.classList.add(`route-${route.name}`);
+  $$('[data-tab]').forEach((t) => t.classList.toggle('is-on', t.dataset.tab === route.name || (t.dataset.tab !== 'home' && ['tienda', 'coleccion', 'categoria', 'marca', 'producto'].includes(route.name))));
   $$('[data-nav]').forEach((a) => a.classList.toggle('is-on', a.dataset.nav === route.name || (a.dataset.nav === 'coleccion' && ['categoria', 'marca', 'producto'].includes(route.name))));
 
   switch (route.name) {
@@ -118,11 +120,19 @@ function buildChrome() {
 }
 
 buildChrome();
+const syncTabBadge = () =>
+  $$('[data-tab-badge]').forEach((b) => {
+    b.textContent = cart.count();
+    b.hidden = !cart.count();
+  });
+syncTabBadge();
+cart.subscribe(syncTabBadge);
 initPanels();
 initCart();
 initSearch();
 initHeader();
 addEventListener('hashchange', render);
 render();
+runLoader();
 
 export { mapsLink };

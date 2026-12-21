@@ -72,6 +72,7 @@ export function shopView(route, params) {
       <h1 class="display display--xl">${esc(title)}</h1>
     </header>
     <nav class="tabs" aria-label="Categorías">
+      <button type="button" class="tabs__filter" data-open-filters>Filtrar${nFilters > 0 ? ` (${nFilters})` : ''}</button>
       <a href="#/coleccion" class="${!activeCat && route.name === 'tienda' && !s.cat.length ? 'is-active' : ''}">Todo</a>
       ${CATEGORIES.map((c) => `<a href="#/categoria/${c.id}" class="${activeCat === c.id ? 'is-active' : ''}">${c.label}</a>`).join('')}
     </nav>
@@ -128,7 +129,7 @@ export function mountShop(root, route, params) {
     if (route.name === 'marca') base.brand = s.brand;
     go(base);
   });
-  $('[data-open-filters]', root).addEventListener('click', () => openFilters(s));
+  $$('[data-open-filters]', root).forEach((b) => b.addEventListener('click', () => openFilters(s)));
   reveal(root);
 }
 

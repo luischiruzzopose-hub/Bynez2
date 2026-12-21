@@ -18,6 +18,13 @@ export function productView(id, params) {
 
   return `
   <section class="pdp wrap" data-pdp="${p.id}" data-variant="${vi}">
+    <div class="buybar" data-buybar aria-hidden="true">
+      <div class="buybar__info">
+        <strong>${esc(p.name)}</strong>
+        <span>${priceLabel(p)} · <span data-bb-size>${sizes.length === 1 ? `Talle ${esc(sizes[0])}` : 'Elegí talle'}</span></span>
+      </div>
+      <button type="button" class="buybar__btn" data-bb-add tabindex="-1">Agregar</button>
+    </div>
     <nav class="crumbs mono" aria-label="Ruta">
       <a href="#/coleccion">Colección</a><span>/</span><a href="#/categoria/${p.cat}">${categoryLabel(p.cat)}</a><span>/</span><span aria-current="page">${esc(p.name)}</span>
     </nav>
@@ -119,6 +126,7 @@ function gallery(p, v) {
           .join('')}
       </div>
       ${imgs.length > 1 ? `<div class="gallery__count mono"><span data-cur>1</span> / ${imgs.length}</div>` : ''}
+      ${imgs.length > 1 ? `<div class="gallery__dots" aria-hidden="true">${imgs.map((_, i) => `<span class="${i === 0 ? 'is-on' : ''}"></span>`).join('')}</div>` : ''}
     </div>
     ${
       imgs.length > 1
@@ -141,6 +149,7 @@ function bindGallery(root) {
   const setActive = (i) => {
     thumbs.forEach((t, j) => t.classList.toggle('is-on', j === i));
     if (cur) cur.textContent = i + 1;
+    $$('.gallery__dots span', root).forEach((d, j) => d.classList.toggle('is-on', j === i));
   };
   thumbs.forEach((t) =>
     t.addEventListener('click', () => track.scrollTo({ left: track.clientWidth * Number(t.dataset.thumb), behavior: 'smooth' })),
@@ -200,6 +209,8 @@ export function mountProduct(root) {
         x.setAttribute('aria-pressed', x === b);
       });
       err.hidden = true;
+      const bb = $('[data-bb-size]', root);
+      if (bb) bb.textContent = `Talle ${size}`;
     }),
   );
 
@@ -216,6 +227,7 @@ export function mountProduct(root) {
     $('.sizes', root).classList.remove('shake');
     void $('.sizes', root).offsetWidth;
     $('.sizes', root).classList.add('shake');
+    $('.sizes', root).scrollIntoView({ block: 'center', behavior: 'smooth' });
     return true;
   };
 
@@ -234,6 +246,22 @@ export function mountProduct(root) {
     const msg = `Hola ${STORE.name}! Me interesa:\n\n• ${qty} × ${p.name} (${p.brand}) — ${color !== 'Único' ? `${color} / ` : ''}Talle ${size} — ${price}\n\n¿Tienen stock?`;
     window.open(whatsappLink(msg), '_blank', 'noopener');
   });
+
+  // Barra de compra fija en celular: aparece cuando el botón principal sale de la pantalla.
+  const bar = $('[data-buybar]', root);
+  const mainBtn = $('[data-add]', root);
+  const bbBtn = $('[data-bb-add]', bar);
+  bbBtn.addEventListener('click', () => mainBtn.click());
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(([en]) => {
+      if (!bar.isConnected) return io.disconnect();
+      const show = !en.isIntersecting;
+      bar.classList.toggle('is-on', show);
+      bar.setAttribute('aria-hidden', String(!show));
+      bbBtn.tabIndex = show ? 0 : -1;
+    });
+    io.observe(mainBtn);
+  }
 
   reveal(root);
 }

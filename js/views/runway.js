@@ -199,6 +199,27 @@ export function mountRunway(root) {
 
   setActive(active, false);
   requestAnimationFrame(() => sec.classList.add('is-ready'));
+
+  // Pista "deslizá" la primera vez en celular.
+  let seen = false;
+  try {
+    seen = localStorage.getItem('bynez-swipe-hint') === '1';
+  } catch { /* sin almacenamiento */ }
+  if (!seen && matchMedia('(max-width: 760px)').matches) {
+    const hint = document.createElement('p');
+    hint.className = 'swipe-hint';
+    hint.innerHTML = '<span>←</span> Deslizá para ver más looks <span>→</span>';
+    sec.append(hint);
+    const off = () => {
+      hint.classList.add('is-off');
+      setTimeout(() => hint.remove(), 500);
+      try {
+        localStorage.setItem('bynez-swipe-hint', '1');
+      } catch { /* sin almacenamiento */ }
+    };
+    setTimeout(off, 5200);
+    sec.addEventListener('touchstart', off, { once: true, passive: true });
+  }
   reveal(root);
 
   return () => {
@@ -232,6 +253,7 @@ function openLook(index, focusPiece = null) {
 
   const draw = () => {
     box.innerHTML = `
+      <span class="sheet-handle" aria-hidden="true"></span>
       <div class="dp-head">
         <h2>En este look <small>${pz.length} ${pz.length === 1 ? 'pieza' : 'piezas'}</small></h2>
         <button type="button" class="dp-close" data-dismiss aria-label="Cerrar">×</button>
@@ -313,6 +335,31 @@ function openLook(index, focusPiece = null) {
   };
 
   draw();
+  if (!box.dataset.drag) {
+    box.dataset.drag = '1';
+    let y0 = null;
+    let dy = 0;
+    box.addEventListener('touchstart', (e) => {
+      const body = $('.dp-body', box);
+      if (!e.target.closest('.dp-head') && body && body.scrollTop > 0) return;
+      if (!matchMedia('(max-width: 760px)').matches) return;
+      y0 = e.touches[0].clientY;
+      dy = 0;
+      box.style.transition = 'none';
+    }, { passive: true });
+    box.addEventListener('touchmove', (e) => {
+      if (y0 == null) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      if (dy > 0) box.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    box.addEventListener('touchend', () => {
+      if (y0 == null) return;
+      box.style.transition = '';
+      box.style.transform = '';
+      if (dy > 90) closeLook();
+      y0 = null;
+    });
+  }
   panel.style.setProperty('--accent', L.fondo);
   openPanel(panel);
   zoomTo(open);
